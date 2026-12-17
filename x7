@@ -1,8 +1,35 @@
+# x7 is the public beta — the stream x-cmd iterates on before a release.
+# Its source of truth is Codeberg, and Codeberg's git endpoint goes down
+# often enough to break installs outright: the clone returns 503/504,
+# and a transfer that dies mid-flight fails just as hard ("early EOF",
+# "expected flush after ref listing").
+#
+# github.com/x-cmd/x7 is a byte-identical mirror (same commit SHAs), so
+# fall back to it when Codeberg is unreachable. Codeberg stays primary —
+# it is the source of truth, and the mirror trails it only by however
+# long a sync takes.
+#
+# The retry is safe: a failed clone leaves no partial checkout behind,
+# and it is only reached when the first attempt produced no
+# $___X_CMD_ROOT/X.
 ___X_CMD_GET_GITPROVIDER="https://codeberg.org/"
-if command -v curl >/dev/null; then
-    XX=x7 eval "$(curl https://get.x-cmd.com/xx)";
-elif command -v wget >/dev/null; then
-    XX=x7 eval "$(wget -O- https://get.x-cmd.com/xx)";
-else
-    printf "%s\n" "command not found ==> curl wget " >&2;
-fi;
+
+___x_cmd_x7_install(){
+    if command -v curl >/dev/null; then
+        XX=x7 eval "$(curl https://get.x-cmd.com/xx)";
+    elif command -v wget >/dev/null; then
+        XX=x7 eval "$(wget -O- https://get.x-cmd.com/xx)";
+    else
+        printf "%s\n" "command not found ==> curl wget " >&2;
+        return 1;
+    fi;
+}
+
+___x_cmd_x7_install || true
+
+if [ ! -f "${___X_CMD_ROOT:-$HOME/.x-cmd.root}/X" ]; then
+    printf "%s\n" "- I|x: x7 not installed from Codeberg; retrying from the GitHub mirror" >&2
+    rm -rf "${___X_CMD_ROOT:-$HOME/.x-cmd.root}/v/x7"
+    ___X_CMD_GET_GITPROVIDER="https://github.com/"
+    ___x_cmd_x7_install || true
+fi
