@@ -30,6 +30,6 @@ ___x_cmd_x7_install || true
 if [ ! -f "${___X_CMD_ROOT:-$HOME/.x-cmd.root}/X" ]; then
     printf "%s\n" "- I|x: x7 not installed from Codeberg; retrying from the GitHub mirror" >&2
     rm -rf "${___X_CMD_ROOT:-$HOME/.x-cmd.root}/v/x7"
-    ___X_CMD_GET_GITPROVIDER="https://github.com/"
+    ___X_CMD_GET_GITPROVIDER="https://codeberg.org/"
     ___x_cmd_x7_install || true
 fi
